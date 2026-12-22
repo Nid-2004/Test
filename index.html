@@ -176,12 +176,7 @@
             </span>
           </div>
 
-          <!-- Local Image Upload -->
-          <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-pink-400 to-rose-400 hover:from-pink-500 hover:to-rose-500 text-white text-xs font-medium shadow-sm transition active:scale-95">
-            <span>🖼️</span>
-            <span>อัปโหลดรูปตัวละคร</span>
-            <input type="file" id="char-upload" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
-          </label>
+         
         </div>
 
         <!-- Character Frame Stage -->
@@ -268,7 +263,7 @@
           </div>
           <div class="flex items-center justify-between mt-2 text-[11px] text-slate-400">
             <span id="user-display-badge">เรียกคุณว่า: <strong class="text-slate-600">เพื่อนใหม่</strong></span>
-            <button id="remove-img-btn" onclick="removeCustomImage()" class="hidden text-rose-400 hover:text-rose-600 underline">ลบรูปที่อัปโหลด</button>
+      
           </div>
         </div>
       </div>
@@ -568,22 +563,18 @@
     }
 
     function renderCharacterImage() {
-      const img = document.getElementById('character-img');
-      const placeholder = document.getElementById('character-placeholder');
-      const removeBtn = document.getElementById('remove-img-btn');
-
-      if (state.characterImage) {
-        img.src = state.characterImage;
-        img.classList.remove('hidden');
-        placeholder.classList.add('hidden');
-        removeBtn.classList.remove('hidden');
-      } else {
-        img.src = '';
-        img.classList.add('hidden');
-        placeholder.classList.remove('hidden');
-        removeBtn.classList.add('hidden');
-      }
-    }
+  const img = document.getElementById('character-img');
+  const placeholder = document.getElementById('character-placeholder');
+  if (state.characterImage) {
+    img.src = state.characterImage;
+    img.classList.remove('hidden');
+    placeholder.classList.add('hidden');
+  } else {
+    img.src = '';
+    img.classList.add('hidden');
+    placeholder.classList.remove('hidden');
+  }
+}
 
     function removeCustomImage() {
       state.characterImage = '';
