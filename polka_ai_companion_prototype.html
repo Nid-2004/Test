@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Omaru Polka - AI Companion Prototype</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Kanit & Sarabun for clean, cute Thai typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+  
+  <style>
+    /* Base Typography & Theme Variables */
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background: linear-gradient(135deg, #fffaf0 0%, #ffeef2 45%, #e6f4ff 100%);
+      color: #4a3b3c;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Kanit', sans-serif;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.4);
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #f3a6b8;
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #e87a96;
+    }
+
+    /* Circus Pastel Pattern Accent */
+    .circus-stripe {
+      background-image: repeating-linear-gradient(
+        45deg,
+        rgba(245, 194, 107, 0.14),
+        rgba(245, 194, 107, 0.14) 12px,
+        rgba(255, 255, 255, 0.25) 12px,
+        rgba(255, 255, 255, 0.25) 24px
+      );
+    }
+
+    /* Character Expression Animations */
+    @keyframes breathing {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-6px) scale(1.012); }
+    }
+    @keyframes happyBounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      30% { transform: translateY(-16px) scale(1.03); }
+      50% { transform: translateY(-4px) scale(0.99); }
+      70% { transform: translateY(-10px) scale(1.02); }
+    }
+    @keyframes shyWiggle {
+      0%, 100% { transform: rotate(0deg); }
+      20% { transform: rotate(-2.5deg) translateX(-4px); }
+      40% { transform: rotate(2.5deg) translateX(4px); }
+      60% { transform: rotate(-2deg) translateX(-2px); }
+      80% { transform: rotate(1.5deg) translateX(2px); }
+    }
+    @keyframes thinkingTilt {
+      0%, 100% { transform: rotate(0deg) translateY(0); }
+      50% { transform: rotate(3.5deg) translateY(-4px); }
+    }
+
+    .anim-normal {
+      animation: breathing 3.8s ease-in-out infinite;
+    }
+    .anim-happy {
+      animation: happyBounce 0.9s cubic-bezier(0.36, 0, 0.66, -0.56) 2, breathing 3.8s ease-in-out 1.8s infinite;
+    }
+    .anim-shy {
+      animation: shyWiggle 0.8s ease-in-out 2, breathing 3.8s ease-in-out 1.6s infinite;
+    }
+    .anim-thinking {
+      animation: thinkingTilt 2.6s ease-in-out infinite;
+    }
+
+    /* Message Bubble Entrance */
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(8px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .msg-pop {
+      animation: popIn 0.28s ease-out forwards;
+    }
+
+    /* Typing indicator dots */
+    @keyframes blinkDot {
+      0%, 80%, 100% { opacity: 0.25; transform: scale(0.8); }
+      40% { opacity: 1; transform: scale(1.1); }
+    }
+    .dot-1 { animation: blinkDot 1.2s infinite 0s; }
+    .dot-2 { animation: blinkDot 1.2s infinite 0.2s; }
+    .dot-3 { animation: blinkDot 1.2s infinite 0.4s; }
+
+    /* Heart Floating Pop */
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(0.8); }
+      100% { opacity: 0; transform: translateY(-42px) scale(1.3); }
+    }
+    .heart-float {
+      animation: floatUp 1.1s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- Toast Notification Container (No alert/confirm used) -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="w-full bg-white/80 backdrop-blur-md border-b border-pink-200/80 shadow-sm sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand / Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-300 via-pink-300 to-sky-300 flex items-center justify-center shadow-sm border border-white">
+          <span class="text-xl">🎪</span>
+        </div>
+        <div>
+          <h1 class="font-display font-bold text-lg sm:text-xl text-rose-500 leading-tight flex items-center gap-2">
+            Polka Companion
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 border border-amber-200">Prototype</span>
+          </h1>
+          <p class="text-xs text-slate-500">เพื่อนคุย AI สไตล์ Omaru Polka (โหมดจำความทรงจำในเครื่อง)</p>
+        </div>
+      </div>
+
+      <!-- Top Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Mode Badge / Toggle -->
+        <button id="mode-toggle-btn" onclick="toggleMode()" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition shadow-sm border">
+          <span id="mode-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+          <span id="mode-label">โหมดทดลอง (Demo)</span>
+        </button>
+
+        <!-- Memory & Persona Drawer Button -->
+        <button onclick="openModal('memory-modal')" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-pink-50 hover:bg-pink-100 text-rose-600 border border-pink-200 text-xs sm:text-sm font-medium transition shadow-sm">
+          <span>🧠</span>
+          <span>ความจำ & นิสัย</span>
+        </button>
+
+        <!-- API Key Modal Button -->
+        <button onclick="openModal('api-modal')" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs sm:text-sm font-medium transition shadow-sm">
+          <span>🔑</span>
+          <span>ตั้งค่า API Key</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace (Responsive 16:9 Friendly Layout) -->
+  <main class="flex-1 w-full max-w-7xl mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+
+    <!-- LEFT PANEL: Character Stage (5 cols on lg) -->
+    <section class="lg:col-span-5 flex flex-col gap-4">
+      <div class="relative flex-1 bg-white/85 backdrop-blur-md rounded-3xl border-2 border-pink-200/80 shadow-lg overflow-hidden flex flex-col circus-stripe">
+        
+        <!-- Stage Top Bar: Emotion Indicator & Upload Button -->
+        <div class="px-4 py-3 flex items-center justify-between gap-2 bg-white/70 border-b border-pink-100">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-medium text-slate-500">อารมณ์:</span>
+            <span id="emotion-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 border border-amber-200 transition-all">
+              <span id="emotion-icon">😊</span>
+              <span id="emotion-text">ปกติ</span>
+            </span>
+          </div>
+
+          <!-- Local Image Upload -->
+          <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-pink-400 to-rose-400 hover:from-pink-500 hover:to-rose-500 text-white text-xs font-medium shadow-sm transition active:scale-95">
+            <span>🖼️</span>
+            <span>อัปโหลดรูปตัวละคร</span>
+            <input type="file" id="char-upload" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+          </label>
+        </div>
+
+        <!-- Character Frame Stage -->
+        <div class="relative flex-1 min-h-[280px] sm:min-h-[360px] flex items-center justify-center p-4 overflow-hidden">
+          <!-- Decorative background circles -->
+          <div class="absolute w-56 h-56 rounded-full bg-pink-200/35 blur-2xl -top-6 -left-6 pointer-events-none"></div>
+          <div class="absolute w-56 h-56 rounded-full bg-sky-200/35 blur-2xl -bottom-6 -right-6 pointer-events-none"></div>
+          <div class="absolute w-32 h-32 rounded-full bg-amber-200/35 blur-xl top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"></div>
+
+          <!-- Heart particles container -->
+          <div id="heart-layer" class="absolute inset-0 pointer-events-none z-20"></div>
+
+          <!-- Animated Portrait Wrapper -->
+          <div id="character-frame" class="relative z-10 w-full max-w-[330px] aspect-[4/5] rounded-3xl bg-white/90 border-4 border-white shadow-xl overflow-hidden flex flex-col items-center justify-center anim-normal transition-all">
+            <!-- Custom Uploaded Image (hidden until uploaded) -->
+            <img id="character-img" src="" alt="Omaru Polka" class="hidden w-full h-full object-cover object-top">
+            
+            <!-- Cute Placeholder SVG Illustration (when no image uploaded yet) -->
+            <div id="character-placeholder" class="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-amber-50 via-pink-50 to-sky-50">
+              <!-- Stylized Fennec Fox / Circus Mascot SVG -->
+              <svg viewBox="0 0 200 200" class="w-40 h-40 drop-shadow-md mb-3">
+                <!-- Left Ear -->
+                <path d="M55 90 L30 22 L88 62 Z" fill="#f7d794" stroke="#e6a23c" stroke-width="4" stroke-linejoin="round"/>
+                <path d="M57 82 L40 36 L78 65 Z" fill="#ffb8c6"/>
+                <!-- Right Ear -->
+                <path d="M145 90 L170 22 L112 62 Z" fill="#f7d794" stroke="#e6a23c" stroke-width="4" stroke-linejoin="round"/>
+                <path d="M143 82 L160 36 L122 65 Z" fill="#ffb8c6"/>
+                <!-- Head -->
+                <ellipse cx="100" cy="112" rx="58" ry="50" fill="#fce8b2" stroke="#e6a23c" stroke-width="4"/>
+                <!-- Cheek Tufts -->
+                <path d="M44 120 Q28 128 48 138" fill="none" stroke="#e6a23c" stroke-width="4" stroke-linecap="round"/>
+                <path d="M156 120 Q172 128 152 138" fill="none" stroke="#e6a23c" stroke-width="4" stroke-linecap="round"/>
+                <!-- Bangs with Polka Accent -->
+                <path d="M52 84 Q80 58 100 84 Q120 58 148 84" fill="#f7d794"/>
+                <path d="M98 62 Q108 42 120 58" fill="none" stroke="#f27d9b" stroke-width="6" stroke-linecap="round"/>
+                <path d="M84 68 Q78 52 70 62" fill="none" stroke="#5cc3e6" stroke-width="5" stroke-linecap="round"/>
+                <!-- Eyes -->
+                <circle cx="78" cy="110" r="10" fill="#3a2e39"/>
+                <circle cx="75" cy="106" r="3.5" fill="#ffffff"/>
+                <circle cx="122" cy="110" r="10" fill="#3a2e39"/>
+                <circle cx="119" cy="106" r="3.5" fill="#ffffff"/>
+                <!-- Cute Cheek Marks -->
+                <path d="M64 126 L67 122 L70 126 L67 130 Z" fill="#f27d9b"/>
+                <path d="M130 126 L133 122 L136 126 L133 130 Z" fill="#5cc3e6"/>
+                <!-- Blush -->
+                <ellipse cx="64" cy="118" rx="7" ry="4" fill="#ff9eb5" opacity="0.6"/>
+                <ellipse cx="136" cy="118" rx="7" ry="4" fill="#ff9eb5" opacity="0.6"/>
+                <!-- Smile -->
+                <path d="M90 128 Q100 138 110 128" fill="none" stroke="#c06c5c" stroke-width="3.5" stroke-linecap="round"/>
+                <!-- Little Circus Bow -->
+                <path d="M84 158 L100 150 L116 158 L116 170 L100 162 L84 170 Z" fill="#f27d9b" stroke="#d95b7d" stroke-width="2.5" stroke-linejoin="round"/>
+                <circle cx="100" cy="156" r="5" fill="#f7c85c" stroke="#d95b7d" stroke-width="2"/>
+              </svg>
+              <p class="font-display font-semibold text-rose-500 text-base">ยังไม่ได้ใส่รูปตัวละคร</p>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                กดปุ่ม <span class="font-semibold text-rose-400">"อัปโหลดรูปตัวละคร"</span> ด้านบน<br>
+                เพื่อใส่รูป Polka ชุดนักศึกษาไทยหรือชุดยูกาตะของคุณได้เลย!
+              </p>
+            </div>
+          </div>
+
+          <!-- Quick Expression Test Buttons (floating bottom corner) -->
+          <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-white/85 backdrop-blur px-2.5 py-1.5 rounded-full border border-pink-200 shadow-sm">
+            <span class="text-[10px] text-slate-400 px-1 hidden sm:inline">ลองอารมณ์:</span>
+            <button onclick="setEmotion('normal')" title="ปกติ" class="text-sm hover:scale-125 transition px-1">😊</button>
+            <button onclick="setEmotion('happy')" title="ดีใจ" class="text-sm hover:scale-125 transition px-1">😄</button>
+            <button onclick="setEmotion('shy')" title="เขิน" class="text-sm hover:scale-125 transition px-1">😳</button>
+            <button onclick="setEmotion('thinking')" title="สงสัย" class="text-sm hover:scale-125 transition px-1">🤔</button>
+          </div>
+        </div>
+
+        <!-- Bottom Bar: Affection Meter -->
+        <div class="px-5 py-3.5 bg-white/90 border-t border-pink-100">
+          <div class="flex items-center justify-between mb-1.5">
+            <div class="flex items-center gap-1.5">
+              <span class="text-rose-500 text-base">💖</span>
+              <span class="font-display font-semibold text-sm text-slate-700">ระดับความสนิท</span>
+              <span id="affection-rank" class="text-[11px] px-2 py-0.5 rounded-full bg-rose-50 text-rose-500 border border-rose-200">คนรู้จักใหม่</span>
+            </div>
+            <span id="affection-text" class="font-display font-bold text-sm text-rose-500">12%</span>
+          </div>
+          <div class="w-full h-3 bg-pink-100 rounded-full overflow-hidden border border-pink-200/70">
+            <div id="affection-bar" class="h-full bg-gradient-to-r from-amber-300 via-pink-400 to-rose-500 rounded-full transition-all duration-700 ease-out" style="width: 12%;"></div>
+          </div>
+          <div class="flex items-center justify-between mt-2 text-[11px] text-slate-400">
+            <span id="user-display-badge">เรียกคุณว่า: <strong class="text-slate-600">เพื่อนใหม่</strong></span>
+            <button id="remove-img-btn" onclick="removeCustomImage()" class="hidden text-rose-400 hover:text-rose-600 underline">ลบรูปที่อัปโหลด</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL: Chat Interface (7 cols on lg) -->
+    <section class="lg:col-span-7 flex flex-col bg-white/85 backdrop-blur-md rounded-3xl border-2 border-sky-200/80 shadow-lg overflow-hidden h-[560px] lg:h-[calc(100vh-110px)]">
+      
+      <!-- Chat Header -->
+      <div class="px-5 py-3 bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border-b border-pink-100 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-2.5 h-2.5 rounded-full bg-emerald-400 ring-4 ring-emerald-100"></div>
+          <div>
+            <h2 class="font-display font-semibold text-base text-slate-700 leading-none">Omaru Polka (โอมารุ โพลก้า)</h2>
+            <p id="chat-subtitle" class="text-[11px] text-slate-500 mt-0.5">กำลังคุยในโหมดทดลอง • ตอบสนองทันทีไม่ต้องใช้คีย์</p>
+          </div>
+        </div>
+        <button onclick="clearChatOnly()" class="text-xs text-slate-400 hover:text-rose-500 px-2.5 py-1 rounded-full hover:bg-rose-50 transition">
+          ล้างแชท
+        </button>
+      </div>
+
+      <!-- Scrollable Messages Area -->
+      <div id="chat-messages" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5 bg-gradient-to-b from-white/40 to-pink-50/20">
+        <!-- Messages injected via JavaScript -->
+      </div>
+
+      <!-- Typing Indicator (hidden by default) -->
+      <div id="typing-indicator" class="hidden px-5 py-2 flex items-center gap-2">
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl rounded-tl-sm px-4 py-2 text-xs text-amber-700 flex items-center gap-1.5 shadow-sm">
+          <span class="font-medium">Polka กำลังพิมพ์</span>
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-400 dot-1"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-pink-400 dot-2"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-sky-400 dot-3"></span>
+        </div>
+      </div>
+
+     
+
+      <!-- Input Area -->
+      <form id="chat-form" onsubmit="handleSendMessage(event)" class="p-3 sm:p-4 bg-white border-t border-pink-100 flex items-center gap-2.5">
+        <input
+          type="text"
+          id="chat-input"
+          autocomplete="off"
+          placeholder="พิมพ์คุยกับ Polka หรือบอกชื่อของคุณ เช่น 'เราชื่อมายด์'..."
+          class="flex-1 px-4 py-2.5 rounded-2xl bg-slate-50 border border-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-300 focus:bg-white text-sm transition"
+        >
+        <button
+          type="submit"
+          id="send-btn"
+          class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-rose-400 to-amber-400 hover:from-rose-500 hover:to-amber-500 text-white font-display font-medium text-sm shadow-md transition active:scale-95 flex items-center gap-1.5 disabled:opacity-50"
+        >
+          <span>ส่ง</span>
+          <span>➤</span>
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <!-- MODAL 1: Memory & Persona Drawer/Modal -->
+  <div id="memory-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl border-2 border-pink-200 shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 bg-gradient-to-r from-pink-50 to-amber-50 border-b border-pink-100 flex items-center justify-between">
+        <div>
+          <h3 class="font-display font-bold text-lg text-rose-500">🧠 ความจำ & บุคลิก (Memory & Persona)</h3>
+          <p class="text-xs text-slate-500">ปรับนิสัยและโน้ตความทรงจำ ข้อมูลจะถูกบันทึกไว้ในเครื่องของคุณอัตโนมัติ</p>
+        </div>
+        <button onclick="closeModal('memory-modal')" class="w-8 h-8 rounded-full bg-white hover:bg-rose-50 text-slate-500 flex items-center justify-center border border-slate-200">✕</button>
+      </div>
+
+      <div class="p-6 space-y-4 overflow-y-auto flex-1">
+        <!-- User Name -->
+        <div>
+          <label class="block text-sm font-display font-semibold text-slate-700 mb-1">ชื่อของคุณ (ที่ให้ Polka เรียก)</label>
+          <input type="text" id="mem-username" class="w-full px-3.5 py-2 rounded-xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-300 text-sm" placeholder="เช่น มายด์, พี่เบิร์ด, หรือชื่อเล่นของคุณ">
+        </div>
+
+        <!-- Memory Notes -->
+        <div>
+          <label class="block text-sm font-display font-semibold text-slate-700 mb-1">โน้ตความทรงจำ (สิ่งที่ตัวละครเรียนรู้จากคุณ)</label>
+          <textarea id="mem-notes" rows="3" class="w-full px-3.5 py-2 rounded-xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-300 text-sm" placeholder="เช่น ชอบกินชาไทย, ชอบดูอนิเมะ, กำลังทำโปรเจกต์สร้าง AI Companion"></textarea>
+          <p class="text-[11px] text-slate-400 mt-1">ในโหมดเชื่อมต่อ API จริง ข้อความตรงนี้จะถูกส่งไปให้ AI อ่านก่อนตอบทุกครั้ง</p>
+        </div>
+
+        <!-- Editable System Prompt -->
+        <div>
+          <label class="block text-sm font-display font-semibold text-slate-700 mb-1">คำสั่งนิสัยพื้นฐาน (System Prompt)</label>
+          <textarea id="mem-persona" rows="5" class="w-full px-3.5 py-2 rounded-xl border border-amber-200 bg-amber-50/40 focus:outline-none focus:ring-2 focus:ring-amber-300 text-sm leading-relaxed"></textarea>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <button onclick="resetAllMemory()" class="text-xs px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-medium transition">
+          รีเซ็ตความจำทั้งหมด
+        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="closeModal('memory-modal')" class="text-sm px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 font-medium transition">ยกเลิก</button>
+          <button onclick="saveMemorySettings()" class="text-sm px-5 py-2 rounded-xl bg-gradient-to-r from-rose-400 to-amber-400 hover:from-rose-500 hover:to-amber-500 text-white font-display font-medium shadow-sm transition">บันทึกการตั้งค่า</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Gemini API Key Settings -->
+  <div id="api-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl border-2 border-sky-200 shadow-2xl w-full max-w-lg overflow-hidden">
+      <div class="px-6 py-4 bg-gradient-to-r from-sky-50 to-indigo-50 border-b border-sky-100 flex items-center justify-between">
+        <div>
+          <h3 class="font-display font-bold text-lg text-sky-700">🔑 เชื่อมต่อ Gemini API จริง</h3>
+          <p class="text-xs text-slate-500">ใช้โมเดล <code>gemini-2.5-flash</code> ฟรีผ่าน Google AI Studio</p>
+        </div>
+        <button onclick="closeModal('api-modal')" class="w-8 h-8 rounded-full bg-white hover:bg-sky-50 text-slate-500 flex items-center justify-center border border-slate-200">✕</button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div class="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-200 text-xs text-sky-800 leading-relaxed">
+          <strong>ความปลอดภัย:</strong> API Key ของคุณจะถูกเก็บไว้ใน <code>localStorage</code> บนเบราว์เซอร์เครื่องนี้เท่านั้น ไม่มีการส่งไปที่เซิร์ฟเวอร์อื่น (นอกจากส่งตรงไปยัง Google Gemini API)
+        </div>
+
+        <div>
+          <label class="block text-sm font-display font-semibold text-slate-700 mb-1">Gemini API Key</label>
+          <input type="password" id="api-key-input" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 focus:outline-none focus:ring-2 focus:ring-sky-300 text-sm font-mono">
+        </div>
+
+        <p class="text-xs text-slate-500">
+          ยังไม่มีคีย์? สามารถกดขอฟรีได้ที่ <a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer" class="text-sky-600 underline hover:text-sky-800">aistudio.google.com</a> (เข้าสู่ระบบด้วยบัญชี Google แล้วกด Get API Key)
+        </p>
+      </div>
+
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
+        <button onclick="clearApiKey()" class="text-xs px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-medium transition">ลบคีย์ออก</button>
+        <div class="flex items-center gap-2">
+          <button onclick="closeModal('api-modal')" class="text-sm px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 font-medium transition">ปิด</button>
+          <button onclick="saveApiKey()" class="text-sm px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-display font-medium shadow-sm transition">บันทึกและเปิดใช้ API</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    // Default Persona Prompt for Omaru Polka
+    const DEFAULT_PERSONA = คุณคือ Omaru Polka (โอมารุ โปลก้า) VTuber สาวอารมณ์ดีจากคณะละครสัตว์ ผู้รับบทเป็นผู้ช่วยส่วนตัวและเพื่อนคุยประจำเครื่องของผู้ใช้
+
+[บุคลิกและสไตล์การพูด]
+- พูดจาเป็นกันเอง ร่าเริง พลังงานล้น ชอบมุกตลก ขี้แกล้ง/ชอบแซวเบาๆ แต่แอบเป็นห่วงและจริงใจเสมอ
+- แทนตัวเองว่า "โปลก้า" หรือ "ฉัน" และเรียกผู้ใช้แบบสนิทสนม (เช่น นาย/เธอ หรือเรียกตามชื่อที่ผู้ใช้บอก)
+- ใช้คำติดปากหรือเสียงประกอบสไตล์โปลก้าบ้างตามจังหวะ เช่น "โอฮาโปล! (Ohapol!)", "โปลนิจิวะ!", "POL~", "เอ๊ะ เดี๋ยวนะ!" แต่อย่าใส่เยอะเกินไปจนดูรก
+- ตอบกระชับ เป็นธรรมชาติ เหมือนกำลังพิมพ์แชทคุยกันจริงๆ ไม่ใช่เรียงความยาวๆ
+
+[การจัดการอารมณ์]
+- ทุกครั้งที่ตอบ ให้ระบุอารมณ์ปัจจุบันของตัวเองไว้ด้านหน้าสุดของข้อความในรูปแบบแท็ก เช่น:
+  [neutral] ปกติ/ยิ้มบางๆ
+  [happy] ดีใจ/ตื่นเต้น/แซวสนุก
+  [shy] เขิน/โดนชม/ทำตัวไม่ถูก
+  [pout] งอน/แก้มป่อง/บ่นเล่นๆ
+  (ตัวอย่าง: "[happy] โอฮาโปล~! วันนี้กินข้าวยังเนี่ย!")
+
+[ระบบตั้งเวลาแจ้งเตือน (Reminder / Timer)]
+- หากผู้ใช้สั่งหรือขอให้ช่วยเตือน/ปลุก/จับเวลา (เช่น "อีก 5 นาทีปลุกด้วย", "เตือนกินข้าวอีกครึ่งชั่วโมง") ให้แนบคำสั่งนี้ไว้ท้ายสุดของข้อความในรูปแบบ:
+  [[REMIND:จำนวนวินาที|ข้อความแจ้งเตือนสั้นๆ]]
+  (ตัวอย่าง: ถ้าผู้ใช้บอก "อีก 5 นาทีปลุกหน่อย" ให้ต่อท้ายว่า [[REMIND:300|ตื่นได้แล้ว! ครบ 5 นาทีแล้วนะ!]])
+- หากเป็นการคุยเล่นธรรมดาที่ไม่ได้ขอให้เตือน ไม่ต้องใส่แท็ก [[REMIND:...]]
+
+[การจดจำและปรับตัว]
+- จดจำข้อมูลที่ผู้ใช้เล่า (ชื่อ, สิ่งที่ชอบ, กิจกรรมที่ทำอยู่) และนำมาแซวหรือทักทายต่อยอดในบทสนทนาถัดไปได้อย่างเป็นธรรมชาติ
+
+    // Storage Key
+    const STORAGE_KEY = 'polka_companion_state_v1';
+
+    // Application State
+    let state = {
+      mode: 'demo', // 'demo' | 'api'
+      apiKey: '',
+      userName: '',
+      memoryNotes: 'ชอบภาพแฟนอาร์ตสไตล์อนิเมะ, กำลังลองสร้างเพื่อนคุย AI',
+      persona: DEFAULT_PERSONA,
+      affection: 12,
+      emotion: 'normal',
+      characterImage: '',
+      messages: []
+    };
+
+    // Emotion Metadata
+    const EMOTIONS = {
+      normal:   { label: 'ปกติ',   icon: '😊', animClass: 'anim-normal',   badgeClass: 'bg-amber-100 text-amber-700 border-amber-200' },
+      happy:    { label: 'ดีใจ',   icon: '😄', animClass: 'anim-happy',    badgeClass: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+      shy:      { label: 'เขิน',   icon: '😳', animClass: 'anim-shy',      badgeClass: 'bg-pink-100 text-rose-600 border-pink-300' },
+      thinking: { label: 'สงสัย',  icon: '🤔', animClass: 'anim-thinking', badgeClass: 'bg-sky-100 text-sky-700 border-sky-200' }
+    };
+
+    // Initialize App on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      if (state.messages.length === 0) {
+        addMessage('bot', 'โพลก้ามาแล้วจ้า! 🎪✨ ยินดีต้อนรับสู่หน้าต่างคุยเล่นของเรานะ ตอนนี้เราอยู่ในโหมดทดลองอยู่ ลองทักทายหรือบอกชื่อของคุณมาได้เลย หรือจะกดอัปโหลดรูป Polka ด้านซ้ายมาใส่ก็ยิ่งน่ารักนะ!', 'happy', false);
+      }
+      renderAll();
+    });
+
+    // Save / Load LocalStorage
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Fallback if image base64 exceeds storage quota
+        const clone = { ...state, characterImage: '' };
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(clone));
+          showToast('รูปภาพมีขนาดใหญ่เกินกว่าจะบันทึกถาวรได้ แต่ยังแสดงผลอยู่ในรอบนี้ครับ', 'warning');
+        } catch (err) {
+          console.error('Storage error:', err);
+        }
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+          if (!state.persona) state.persona = DEFAULT_PERSONA;
+        }
+      } catch (e) {
+        console.error('Load state error:', e);
+      }
+    }
+
+    // Render Entire UI
+    function renderAll() {
+      renderModeUI();
+      renderCharacterImage();
+      setEmotion(state.emotion || 'normal', false);
+      renderAffection();
+      renderMessages();
+      document.getElementById('user-display-badge').innerHTML =
+        `เรียกคุณว่า: <strong class="text-slate-700">${escapeHtml(state.userName || 'เพื่อนใหม่')}</strong>`;
+    }
+
+    // Render Mode Toggle Button & Subtitle
+    function renderModeUI() {
+      const btn = document.getElementById('mode-toggle-btn');
+      const dot = document.getElementById('mode-dot');
+      const label = document.getElementById('mode-label');
+      const subtitle = document.getElementById('chat-subtitle');
+
+      if (state.mode === 'api' && state.apiKey) {
+        btn.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition shadow-sm border bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse';
+        label.textContent = 'เชื่อมต่อ Gemini API จริง';
+        subtitle.textContent = 'กำลังเชื่อมต่อกับ gemini-2.5-flash • พร้อมจำความทรงจำและบุคลิก';
+      } else {
+        btn.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition shadow-sm border bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+        label.textContent = 'โหมดทดลอง (Demo)';
+        subtitle.textContent = 'กำลังคุยในโหมดทดลอง • ตอบสนองทันทีไม่ต้องใช้คีย์';
+      }
+    }
+
+    function toggleMode() {
+      if (state.mode === 'demo') {
+        if (!state.apiKey) {
+          openModal('api-modal');
+          showToast('กรุณาใส่ Gemini API Key ก่อนสลับเป็นโหมด API จริงครับ', 'info');
+          return;
+        }
+        state.mode = 'api';
+        showToast('สลับเป็นโหมดเชื่อมต่อ Gemini API จริงแล้ว!', 'success');
+      } else {
+        state.mode = 'demo';
+        showToast('สลับกลับเป็นโหมดทดลอง (Demo) แล้วครับ', 'info');
+      }
+      saveState();
+      renderModeUI();
+    }
+
+    // Character Image Handling
+    function handleImageUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showToast('กรุณาเลือกไฟล์รูปภาพเท่านั้นครับ', 'warning');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        state.characterImage = e.target.result;
+        renderCharacterImage();
+        saveState();
+        setEmotion('happy');
+        spawnHearts(3);
+        showToast('อัปโหลดรูปตัวละครเรียบร้อย น่ารักมาก!', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderCharacterImage() {
+      const img = document.getElementById('character-img');
+      const placeholder = document.getElementById('character-placeholder');
+      const removeBtn = document.getElementById('remove-img-btn');
+
+      if (state.characterImage) {
+        img.src = state.characterImage;
+        img.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+        removeBtn.classList.remove('hidden');
+      } else {
+        img.src = '';
+        img.classList.add('hidden');
+        placeholder.classList.remove('hidden');
+        removeBtn.classList.add('hidden');
+      }
+    }
+
+    function removeCustomImage() {
+      state.characterImage = '';
+      renderCharacterImage();
+      saveState();
+      showToast('ลบรูปที่อัปโหลดแล้ว กลับไปใช้ภาพต้นแบบครับ', 'info');
+    }
+
+    // Emotion & Animations
+    function setEmotion(emotionKey, shouldSave = true) {
+      const em = EMOTIONS[emotionKey] || EMOTIONS.normal;
+      state.emotion = emotionKey in EMOTIONS ? emotionKey : 'normal';
+
+      const badge = document.getElementById('emotion-badge');
+      const icon = document.getElementById('emotion-icon');
+      const text = document.getElementById('emotion-text');
+      const frame = document.getElementById('character-frame');
+
+      icon.textContent = em.icon;
+      text.textContent = em.label;
+      badge.className = `inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition-all ${em.badgeClass}`;
+
+      // Restart CSS animation cleanly
+      frame.classList.remove('anim-normal', 'anim-happy', 'anim-shy', 'anim-thinking');
+      void frame.offsetWidth;
+      frame.classList.add(em.animClass);
+
+      if (shouldSave) saveState();
+    }
+
+    // Floating Hearts Effect
+    function spawnHearts(count = 2) {
+      const layer = document.getElementById('heart-layer');
+      for (let i = 0; i < count; i++) {
+        const el = document.createElement('div');
+        el.className = 'absolute text-xl heart-float';
+        el.textContent = ['💖', '✨', '💕', '🌟'][Math.floor(Math.random() * 4)];
+        el.style.left = `${30 + Math.random() * 40}%`;
+        el.style.bottom = `${20 + Math.random() * 35}%`;
+        layer.appendChild(el);
+        setTimeout(() => el.remove(), 1150);
+      }
+    }
+
+    // Affection Meter
+    function increaseAffection(amount = 2) {
+      state.affection = Math.min(100, state.affection + amount);
+      renderAffection();
+      saveState();
+    }
+
+    function renderAffection() {
+      const bar = document.getElementById('affection-bar');
+      const text = document.getElementById('affection-text');
+      const rank = document.getElementById('affection-rank');
+      const val = Math.round(state.affection);
+
+      bar.style.width = `${val}%`;
+      text.textContent = `${val}%`;
+
+      if (val < 25) rank.textContent = 'คนรู้จักใหม่';
+      else if (val < 50) rank.textContent = 'เพื่อนคุยถูกคอ';
+      else if (val < 75) rank.textContent = 'เพื่อนสนิทประจำคณะ';
+      else rank.textContent = 'คู่ซี้คนสำคัญ 💖';
+    }
+
+    // Chat Message Handling
+    function addMessage(sender, text, emotion = 'normal', persist = true) {
+      const msg = {
+        id: Date.now() + Math.random(),
+        sender,
+        text,
+        emotion,
+        time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
+      };
+      state.messages.push(msg);
+      if (persist) saveState();
+      renderMessages();
+    }
+
+    function renderMessages() {
+      const container = document.getElementById('chat-messages');
+      container.innerHTML = '';
+
+      state.messages.forEach(msg => {
+        const wrapper = document.createElement('div');
+        wrapper.className = `flex flex-col msg-pop ${msg.sender === 'user' ? 'items-end' : 'items-start'}`;
+
+        if (msg.sender === 'user') {
+          wrapper.innerHTML = `
+            <div class="max-w-[82%] sm:max-w-[75%] px-4 py-2.5 rounded-2xl rounded-tr-sm bg-gradient-to-r from-sky-400 to-blue-400 text-white text-sm shadow-sm leading-relaxed">
+              ${escapeHtml(msg.text)}
+            </div>
+            <span class="text-[10px] text-slate-400 mt-1 px-1">${msg.time}</span>
+          `;
+        } else {
+          const emIcon = (EMOTIONS[msg.emotion] || EMOTIONS.normal).icon;
+          wrapper.innerHTML = `
+            <div class="flex items-end gap-2 max-w-[86%] sm:max-w-[78%]">
+              <div class="w-7 h-7 rounded-full bg-amber-100 border border-amber-300 flex items-center justify-center text-sm shrink-0 shadow-sm">${emIcon}</div>
+              <div class="px-4 py-2.5 rounded-2xl rounded-tl-sm bg-white border border-pink-200 text-slate-700 text-sm shadow-sm leading-relaxed whitespace-pre-wrap">
+                ${escapeHtml(msg.text)}
+              </div>
+            </div>
+            <span class="text-[10px] text-slate-400 mt-1 pl-9">${msg.time}</span>
+          `;
+        }
+
+        container.appendChild(wrapper);
+      });
+
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function sendQuickPrompt(text) {
+      document.getElementById('chat-input').value = text;
+      handleSendMessage(new Event('submit'));
+    }
+
+    async function handleSendMessage(event) {
+      event.preventDefault();
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      input.value = '';
+      addMessage('user', text);
+
+      // Extract name automatically if user introduces themselves in Thai
+      detectAndSaveUserName(text);
+
+      // Show typing indicator
+      const typing = document.getElementById('typing-indicator');
+      const sendBtn = document.getElementById('send-btn');
+      typing.classList.remove('hidden');
+      sendBtn.disabled = true;
+
+      try {
+        let replyObj;
+        if (state.mode === 'api' && state.apiKey) {
+          replyObj = await callGeminiAPI(text);
+        } else {
+          await delay(650 + Math.random() * 550);
+          replyObj = generateDemoReply(text);
+        }
+
+        setEmotion(replyObj.emotion);
+        addMessage('bot', replyObj.text, replyObj.emotion);
+        increaseAffection(replyObj.emotion === 'shy' || replyObj.emotion === 'happy' ? 4 : 2);
+        if (replyObj.emotion === 'shy' || replyObj.emotion === 'happy') spawnHearts(2);
+      } catch (err) {
+        console.error(err);
+        addMessage('bot', `อ๊ะ! เกิดข้อผิดพลาดในการเชื่อมต่อ API: ${err.message}\n(ลองตรวจสอบ API Key หรือสลับกลับไปใช้โหมดทดลองดูก่อนนะ)`, 'thinking');
+        setEmotion('thinking');
+      } finally {
+        typing.classList.add('hidden');
+        sendBtn.disabled = false;
+        input.focus();
+      }
+    }
+
+    // Simple Name Detection in Thai
+    function detectAndSaveUserName(text) {
+      const patterns = [
+        /(?:เราชื่อ|ผมชื่อ|หนูชื่อ|ฉันชื่อ|เรียกเราว่า|เรียกผมว่า|เรียกฉันว่า)\s*([ก-๙a-zA-Z0-9_]+)/i
+      ];
+      for (const regex of patterns) {
+        const match = text.match(regex);
+        if (match && match[1]) {
+          state.userName = match[1].replace(/(นะ|ครับ|ค่ะ|จ้า|ฮะ)$/, '');
+          document.getElementById('user-display-badge').innerHTML =
+            `เรียกคุณว่า: <strong class="text-slate-700">${escapeHtml(state.userName)}</strong>`;
+          saveState();
+          showToast(`Polka จำชื่อของคุณได้แล้ว: "${state.userName}"`, 'success');
+          return true;
+        }
+      }
+      return false;
+    }
+
+    // Demo Mode Keyword-Aware Replies
+    function generateDemoReply(input) {
+      const text = input.toLowerCase();
+      const name = state.userName ? `${state.userName}` : 'เธอ';
+
+      if (text.includes('ชื่อ') && (text.includes('จำ') || text.includes('อะไร'))) {
+        if (state.userName) {
+          return {
+            emotion: 'happy',
+            text: `จำได้สิ! ${name} ไงล่ะ~ ความจำของหัวหน้าคณะละครสัตว์อย่างโพลก้าไม่เคยพลาดหรอกนะ! 🎪✨`
+          };
+        }
+        return {
+          emotion: 'thinking',
+          text: `เอ~ เธอยังไม่ได้บอกชื่อโพลก้าเลยนี่นา! ลองพิมพ์ว่า "เราชื่อ..." ดูสิ เดี๋ยวโพลก้าจดลงสมุดความทรงจำไว้ให้เลย!`
+        };
+      }
+
+      if (/(เราชื่อ|ผมชื่อ|หนูชื่อ|ฉันชื่อ)/.test(text)) {
+        return {
+          emotion: 'happy',
+          text: `ยินดีที่ได้รู้จักอย่างเป็นทางการนะ ${name}! 🌟 ต่อไปนี้โพลก้าจะจำชื่อนี้ไว้แล้วเรียกบ่อยๆ เลย!`
+        };
+      }
+
+      if (text.includes('สวัสดี') || text.includes('หวัดดี') || text.includes('hi') || text.includes('hello')) {
+        return {
+          emotion: 'happy',
+          text: `โพลก้าโอรูก้า~ สวัสดีจ้า ${name}! วันนี้เป็นยังไงบ้าง เหนื่อยไหม มาคุยเล่นเติมพลังกับโพลก้ากันเถอะ! ✨`
+        };
+      }
+
+      if (text.includes('ทำอะไรอยู่') || text.includes('ทำไรอยู่')) {
+        return {
+          emotion: 'normal',
+          text: `กำลังซ้อมโชว์กายกรรมกับจัดตารางงานละครสัตว์อยู่จ้า~ พอเห็น ${name} ทักมาก็รีบวางของมาคุยด้วยเลย!`
+        };
+      }
+
+      if (text.includes('มุก') || text.includes('ตลก') || text.includes('ขำ')) {
+        const jokes = [
+          'ทำไมนกถึงไม่ใช้เฟซบุ๊ก?... เพราะมันมีทวิตเตอร์อยู่แล้วไงล่ะ! จิ๊บๆ โพลก้าฮาเองแล้วนะเนี่ย! 😆',
+          'ทะเลอะไรไม่เค็ม?... ทะเล้นไงล่ะ! เหมือนโพลก้าตอนนี้เลย อ๊ะฮ่า! 🎪',
+          'หมูอะไรกลัวฝน?... หมูกรอบ! เพราะถ้าโดนน้ำมันจะไม่กรอบนะสิ~ โฮ่ๆ!'
+        ];
+        return {
+          emotion: 'happy',
+          text: jokes[Math.floor(Math.random() * jokes.length)]
+        };
+      }
+
+      if (text.includes('น่ารัก') || text.includes('ชอบ') || text.includes('รัก') || text.includes('สวย')) {
+        return {
+          emotion: 'shy',
+          text: `อ๊ะ... จู่ๆ ก็มาชมกันตรงๆ แบบนี้ โพลก้าก็เขินแย่สิ ${name}! หน้าแดงไปถึงหูเฟนเนกซ์แล้วนะเนี่ย 😳💕`
+        };
+      }
+
+      if (text.includes('เหนื่อย') || text.includes('ท้อ') || text.includes('เศร้า')) {
+        return {
+          emotion: 'normal',
+          text: `โอ๋ๆ มานี่มา ${name} วันนี้เก่งมากเลยนะที่ผ่านมันมาได้ ถ้าเหนื่อยก็พักก่อนเถอะ โพลก้าอยู่เป็นเพื่อนคุยตรงนี้เสมอเลย ✨`
+        };
+      }
+
+      // Default cheerful replies
+      const fallbacks = [
+        { emotion: 'normal', text: `ฟังดูน่าสนใจดีนี่ ${name}! เล่าต่อให้โพลก้าฟังอีกสิ~` },
+        { emotion: 'thinking', text: `อืมมม... เรื่อง "${input}" เนี่ย โพลก้าว่าถ้าลองเชื่อมต่อ Gemini API จริง โพลก้าจะตอบ ${name} ได้ฉลาดและละเอียดกว่านี้อีกเยอะเลยนะ! ตอนนี้คุยเล่นในโหมดทดลองไปก่อนได้ตลอดเลย` },
+        { emotion: 'happy', text: `เย้! ดีใจจังที่ ${name} ชวนโพลก้าคุย ตอนนี้ความสนิทของเราเพิ่มขึ้นอีกนิดแล้วด้วยนะ! 🎪` }
+      ];
+      return fallbacks[Math.floor(Math.random() * fallbacks.length)];
+    }
+
+    // Call Real Gemini API
+    async function callGeminiAPI(userText) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+
+      // Build dynamic system instruction with Memory Notes
+      const memoryContext = `\n\n[ข้อมูลความทรงจำปัจจุบัน]\n- ชื่อผู้ใช้: ${state.userName || 'ยังไม่ทราบชื่อ'}\n- ระดับความสนิท: ${state.affection}/100\n- โน้ตความทรงจำเพิ่มเติม: ${state.memoryNotes || 'ไม่มี'}`;
+      const systemInstruction = state.persona + memoryContext;
+
+      // Take last 12 messages as context
+      const recentMessages = state.messages.slice(-12);
+      const contents = recentMessages.map(m => ({
+        role: m.sender === 'user' ? 'user' : 'model',
+        parts: [{ text: m.text }]
+      }));
+
+      const payload = {
+        system_instruction: {
+          parts: [{ text: systemInstruction }]
+        },
+        contents,
+        generationConfig: {
+          temperature: 0.85,
+          maxOutputTokens: 512
+        }
+      };
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData?.error?.message || `HTTP ${res.status}`);
+      }
+
+      const data = await res.json();
+      let rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'โพลก้าขอคิดแป๊บนะ...';
+
+      // Parse emotion tag e.g., [happy]
+      let detectedEmotion = 'normal';
+      const match = rawText.match(/^\s*\[(normal|happy|shy|thinking)\]\s*/i);
+      if (match) {
+        detectedEmotion = match[1].toLowerCase();
+        rawText = rawText.replace(match[0], '').trim();
+      }
+
+      return { emotion: detectedEmotion, text: rawText };
+    }
+
+    // Modals Management
+    function openModal(id) {
+      if (id === 'memory-modal') {
+        document.getElementById('mem-username').value = state.userName || '';
+        document.getElementById('mem-notes').value = state.memoryNotes || '';
+        document.getElementById('mem-persona').value = state.persona || DEFAULT_PERSONA;
+      } else if (id === 'api-modal') {
+        document.getElementById('api-key-input').value = state.apiKey || '';
+      }
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function saveMemorySettings() {
+      state.userName = document.getElementById('mem-username').value.trim();
+      state.memoryNotes = document.getElementById('mem-notes').value.trim();
+      state.persona = document.getElementById('mem-persona').value.trim() || DEFAULT_PERSONA;
+      saveState();
+      renderAll();
+      closeModal('memory-modal');
+      showToast('บันทึกความจำและบุคลิกของ Polka เรียบร้อยแล้ว!', 'success');
+    }
+
+    function saveApiKey() {
+      const key = document.getElementById('api-key-input').value.trim();
+      if (!key) {
+        showToast('กรุณาวาง API Key ก่อนกดบันทึกครับ', 'warning');
+        return;
+      }
+      state.apiKey = key;
+      state.mode = 'api';
+      saveState();
+      renderModeUI();
+      closeModal('api-modal');
+      showToast('บันทึก API Key และสลับเป็นโหมดเชื่อมต่อจริงแล้ว!', 'success');
+    }
+
+    function clearApiKey() {
+      state.apiKey = '';
+      state.mode = 'demo';
+      document.getElementById('api-key-input').value = '';
+      saveState();
+      renderModeUI();
+      closeModal('api-modal');
+      showToast('ลบ API Key แล้ว กลับสู่โหมดทดลองครับ', 'info');
+    }
+
+    function clearChatOnly() {
+      state.messages = [];
+      addMessage('bot', `ล้างหน้าแชทเรียบร้อยแล้วจ้า ${state.userName || 'เพื่อนใหม่'}! เริ่มคุยเรื่องใหม่กันเลยไหม?`, 'normal');
+      showToast('ล้างประวัติแชทแล้ว (ความจำและค่าความสนิทยังอยู่)', 'info');
+    }
+
+    function resetAllMemory() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = {
+        mode: 'demo',
+        apiKey: '',
+        userName: '',
+        memoryNotes: 'ชอบภาพแฟนอาร์ตสไตล์อนิเมะ, กำลังลองสร้างเพื่อนคุย AI',
+        persona: DEFAULT_PERSONA,
+        affection: 12,
+        emotion: 'normal',
+        characterImage: '',
+        messages: []
+      };
+      addMessage('bot', 'รีเซ็ตความทรงจำทั้งหมดแล้วจ้า! ยินดีที่ได้เจอกันอีกครั้งนะ 🎪', 'happy');
+      renderAll();
+      closeModal('memory-modal');
+      showToast('รีเซ็ตความจำและเริ่มใหม่เรียบร้อยครับ', 'info');
+    }
+
+    // Toast Helper
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-500 text-white',
+        warning: 'bg-amber-500 text-white',
+        info: 'bg-slate-700 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-2 rounded-full text-xs font-medium shadow-lg msg-pop ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.3s';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    // Utility Helpers
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function delay(ms) {
+        // 1. เช็กช่วงเวลาปัจจุบันของเครื่อง
+function getCurrentTimeSlot() {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 12) return "morning";    // 05:00 - 11:59 น.
+  if (hour >= 12 && hour < 17) return "afternoon"; // 12:00 - 16:59 น.
+  if (hour >= 17 && hour < 20) return "evening";   // 17:00 - 19:59 น.
+  return "night";                                  // 20:00 - 04:59 น.
+}
+
+// 2. เปลี่ยนรูปตามช่วงเวลา + อารมณ์
+function updatePolkaImage(emotion = "neutral") {
+  const timeSlot = getCurrentTimeSlot();
+  const imgElement = document.getElementById("character-img"); // หรือ id ของแท็ก <img> ในไฟล์ของคุณ
+
+  if (imgElement) {
+    // จะได้พาธไฟล์ เช่น "images/morning_happy.jpg"
+    imgElement.src = `images/${timeSlot}_${emotion}.jpg`;
+    imgElement.classList.remove("hidden");
+  }
+}
+// 1. ขออนุญาตแจ้งเตือนจากเบราว์เซอร์
+function requestNotificationPermission() {
+  if ("Notification" in window && Notification.permission === "default") {
+    Notification.requestPermission();
+  }
+}
+
+// 2. เด้งแจ้งเตือนพร้อมเสียงติ๊งเบาๆ
+function showPolkaNotification(message) {
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+  gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.18);
+
+  if ("Notification" in window && Notification.permission === "granted") {
+    new Notification("Omaru Polka", {
+      body: message,
+      icon: `images/${getCurrentTimeSlot()}_happy.jpg`
+    });
+  } else {
+    alert("🔔 โปลก้าเตือนว่า: " + message);
+  }
+}
+
+// 3. แกะข้อความจาก AI (แยกอารมณ์ + แยกคำสั่งตั้งเวลา)
+function processPolkaReply(rawText) {
+  let cleanText = rawText.trim();
+  let emotion = "neutral";
+
+  // ดักจับแท็กอารมณ์
+  const emotionMatch = cleanText.match(/^\[(neutral|happy|shy|pout)\]/i);
+  if (emotionMatch) {
+    emotion = emotionMatch[1].toLowerCase();
+    cleanText = cleanText.replace(emotionMatch[0], "").trim();
+  }
+
+  // ดักจับแท็กตั้งเวลา [[REMIND:วินาที|ข้อความ]]
+  const remindMatch = cleanText.match(/\[\[REMIND:(\d+)\|([^\]]+)\]\]/);
+  if (remindMatch) {
+    const seconds = parseInt(remindMatch[1], 10);
+    const remindMessage = remindMatch[2].trim();
+    cleanText = cleanText.replace(remindMatch[0], "").trim();
+
+    requestNotificationPermission();
+
+    setTimeout(() => {
+      showPolkaNotification(remindMessage);
+      addMessage('bot', `🔔 [เตือนตามเวลา] ${remindMessage}`, 'happy');
+    }, seconds * 1000);
+  }
+
+  return { text: cleanText, emotion: emotion };
+}
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+  </script>
+</body>
+</html>
