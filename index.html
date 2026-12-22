@@ -194,47 +194,7 @@
             <!-- Custom Uploaded Image (hidden until uploaded) -->
             <img id="character-img" src="" alt="Omaru Polka" class="hidden w-full h-full object-cover object-top">
             
-            <!-- Cute Placeholder SVG Illustration (when no image uploaded yet) -->
-            <div id="character-placeholder" class="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-amber-50 via-pink-50 to-sky-50">
-              <!-- Stylized Fennec Fox / Circus Mascot SVG -->
-              <svg viewBox="0 0 200 200" class="w-40 h-40 drop-shadow-md mb-3">
-                <!-- Left Ear -->
-                <path d="M55 90 L30 22 L88 62 Z" fill="#f7d794" stroke="#e6a23c" stroke-width="4" stroke-linejoin="round"/>
-                <path d="M57 82 L40 36 L78 65 Z" fill="#ffb8c6"/>
-                <!-- Right Ear -->
-                <path d="M145 90 L170 22 L112 62 Z" fill="#f7d794" stroke="#e6a23c" stroke-width="4" stroke-linejoin="round"/>
-                <path d="M143 82 L160 36 L122 65 Z" fill="#ffb8c6"/>
-                <!-- Head -->
-                <ellipse cx="100" cy="112" rx="58" ry="50" fill="#fce8b2" stroke="#e6a23c" stroke-width="4"/>
-                <!-- Cheek Tufts -->
-                <path d="M44 120 Q28 128 48 138" fill="none" stroke="#e6a23c" stroke-width="4" stroke-linecap="round"/>
-                <path d="M156 120 Q172 128 152 138" fill="none" stroke="#e6a23c" stroke-width="4" stroke-linecap="round"/>
-                <!-- Bangs with Polka Accent -->
-                <path d="M52 84 Q80 58 100 84 Q120 58 148 84" fill="#f7d794"/>
-                <path d="M98 62 Q108 42 120 58" fill="none" stroke="#f27d9b" stroke-width="6" stroke-linecap="round"/>
-                <path d="M84 68 Q78 52 70 62" fill="none" stroke="#5cc3e6" stroke-width="5" stroke-linecap="round"/>
-                <!-- Eyes -->
-                <circle cx="78" cy="110" r="10" fill="#3a2e39"/>
-                <circle cx="75" cy="106" r="3.5" fill="#ffffff"/>
-                <circle cx="122" cy="110" r="10" fill="#3a2e39"/>
-                <circle cx="119" cy="106" r="3.5" fill="#ffffff"/>
-                <!-- Cute Cheek Marks -->
-                <path d="M64 126 L67 122 L70 126 L67 130 Z" fill="#f27d9b"/>
-                <path d="M130 126 L133 122 L136 126 L133 130 Z" fill="#5cc3e6"/>
-                <!-- Blush -->
-                <ellipse cx="64" cy="118" rx="7" ry="4" fill="#ff9eb5" opacity="0.6"/>
-                <ellipse cx="136" cy="118" rx="7" ry="4" fill="#ff9eb5" opacity="0.6"/>
-                <!-- Smile -->
-                <path d="M90 128 Q100 138 110 128" fill="none" stroke="#c06c5c" stroke-width="3.5" stroke-linecap="round"/>
-                <!-- Little Circus Bow -->
-                <path d="M84 158 L100 150 L116 158 L116 170 L100 162 L84 170 Z" fill="#f27d9b" stroke="#d95b7d" stroke-width="2.5" stroke-linejoin="round"/>
-                <circle cx="100" cy="156" r="5" fill="#f7c85c" stroke="#d95b7d" stroke-width="2"/>
-              </svg>
-              <p class="font-display font-semibold text-rose-500 text-base">ยังไม่ได้ใส่รูปตัวละคร</p>
-              <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-                กดปุ่ม <span class="font-semibold text-rose-400">"อัปโหลดรูปตัวละคร"</span> ด้านบน<br>
-                เพื่อใส่รูป Polka ชุดนักศึกษาไทยหรือชุดยูกาตะของคุณได้เลย!
-              </p>
+          
             </div>
           </div>
 
@@ -564,15 +524,11 @@
 
     function renderCharacterImage() {
   const img = document.getElementById('character-img');
-  const placeholder = document.getElementById('character-placeholder');
+  if (!img) return;
   if (state.characterImage) {
     img.src = state.characterImage;
-    img.classList.remove('hidden');
-    placeholder.classList.add('hidden');
   } else {
-    img.src = '';
-    img.classList.add('hidden');
-    placeholder.classList.remove('hidden');
+    updatePolkaImage(state.emotion || 'neutral');
   }
 }
 
