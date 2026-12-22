@@ -550,13 +550,11 @@
       reader.readAsDataURL(file);
     }
 
-    function renderCharacterImage() {
+   function renderCharacterImage() {
   const img = document.getElementById('character-img');
   if (!img) return;
-  if (state.characterImage) {
-    img.src = state.characterImage;
-  } else {
-    updatePolkaImage(state.emotion || 'neutral');
+  updatePolkaImage(state.emotion || 'neutral');
+     
   }
 }
 
@@ -834,8 +832,8 @@
         },
         contents,
         generationConfig: {
-          temperature: 0.85,
-          maxOutputTokens: 512
+          temperature: 0.9,
+          maxOutputTokens: 1000
         }
       };
 
