@@ -374,7 +374,7 @@
       <div class="px-6 py-4 bg-gradient-to-r from-sky-50 to-indigo-50 border-b border-sky-100 flex items-center justify-between">
         <div>
           <h3 class="font-display font-bold text-lg text-sky-700">🔑 เชื่อมต่อ Gemini API จริง</h3>
-          <p class="text-xs text-slate-500">ใช้โมเดล <code>gemini-2.5-flash</code> ฟรีผ่าน Google AI Studio</p>
+          <p class="text-xs text-slate-500">ใช้โมเดล <code>gemini-3.5-flash-lite</code> ฟรีผ่าน Google AI Studio</p>
         </div>
         <button onclick="closeModal('api-modal')" class="w-8 h-8 rounded-full bg-white hover:bg-sky-50 text-slate-500 flex items-center justify-center border border-slate-200">✕</button>
       </div>
@@ -516,7 +516,7 @@
         btn.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition shadow-sm border bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100';
         dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse';
         label.textContent = 'เชื่อมต่อ Gemini API จริง';
-        subtitle.textContent = 'กำลังเชื่อมต่อกับ gemini-2.5-flash • พร้อมจำความทรงจำและบุคลิก';
+        subtitle.textContent = 'กำลังเชื่อมต่อกับ gemini-3.5-flash-lite • พร้อมจำความทรงจำและบุคลิก';
       } else {
         btn.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition shadow-sm border bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100';
         dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
@@ -831,7 +831,7 @@
 
     // Call Real Gemini API
     async function callGeminiAPI(userText) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(state.apiKey)}`;
 
       // Build dynamic system instruction with Memory Notes
       const memoryContext = `\n\n[ข้อมูลความทรงจำปัจจุบัน]\n- ชื่อผู้ใช้: ${state.userName || 'ยังไม่ทราบชื่อ'}\n- ระดับความสนิท: ${state.affection}/100\n- โน้ตความทรงจำเพิ่มเติม: ${state.memoryNotes || 'ไม่มี'}`;
