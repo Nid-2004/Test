@@ -1004,8 +1004,8 @@ function updatePolkaImage(emotion = "neutral") {
   const imgElement = document.getElementById("character-img"); // หรือ id ของแท็ก <img> ในไฟล์ของคุณ
 
   if (imgElement) {
-    // จะได้พาธไฟล์ เช่น "images/morning_happy.jpg"
-    imgElement.src = `images/${timeSlot}_${emotion}.jpg`;
+    // จะได้พาธไฟล์ เช่น "images/morning_happy.jpeg"
+    imgElement.src = `images/${timeSlot}_${emotion}.jpeg`;
     imgElement.classList.remove("hidden");
   }
 }
@@ -1032,7 +1032,7 @@ function showPolkaNotification(message) {
   if ("Notification" in window && Notification.permission === "granted") {
     new Notification("Omaru Polka", {
       body: message,
-      icon: `images/${getCurrentTimeSlot()}_happy.jpg`
+      icon: `images/${getCurrentTimeSlot()}_happy.jpeg`
     });
   } else {
     alert("🔔 โปลก้าเตือนว่า: " + message);
